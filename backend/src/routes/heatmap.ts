@@ -1,11 +1,13 @@
 import { Router } from "express"
-import { getHeatmap, computeSnapshot, cronComputeAllSnapshots, getSnapshots } from "../controllers/heatmap.js"
+import { getHeatmap, getMemberHeatmap, computeSnapshot, cronComputeAllSnapshots, getSnapshots } from "../controllers/heatmap.js"
 import { authenticate } from "../middlewares/auth.js"
 
 const router = Router()
 
 // Live computed heatmap
 router.get("/", authenticate, getHeatmap)
+// Member-level availability grid with statistics
+router.get("/members", authenticate, getMemberHeatmap)
 // History snapshots
 router.get("/snapshots", authenticate, getSnapshots)
 // Manually trigger a snapshot (Org Owner only)

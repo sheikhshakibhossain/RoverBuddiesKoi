@@ -177,3 +177,37 @@ All seed accounts are initialized with password: **`Password123!`**
 
 ### AI Assistant
 - `POST /api/ai/chat` — Process natural language queries regarding availability, skills, and meeting times
+
+---
+
+## 🔐 Developer Account (hidden role)
+
+The `DEV` role is an invisible super-admin: it has every page and every API
+permission (same reach as an Organization Owner), but it is filtered out of
+every member list, search, heatmap, chatbot and assignment picker. Nothing in
+the UI hints that the account exists.
+
+Create one by promoting an existing sign-in account:
+
+```bash
+cd backend
+DEV_EMAIL=you@example.com npm run make:dev
+```
+
+The Developer Console (`Developer` in the sidebar, visible only to `DEV`)
+contains:
+
+- **CRM** — search every account, edit any field, reset a password (sends the
+  Neon reset email), promote another account to Developer, or delete an account.
+- **Calendar** — create/activate trimesters (auto-schedules the academic
+  calendar), upload the midterm/final exam Excel, and add or remove academic
+  calendar events.
+
+### Exam routine Excel
+
+Columns are detected by header name: `Course`, `Date` (optional), `Day`
+(optional), `Time` or `Start time`/`End time`, `Room` (optional) and
+`Student ID`/`Email` (optional, targets one member). Each row is matched to the
+members who take that course in their uploaded class routine and is stored for
+the active trimester only, so the next trimester starts clean. Exam slots count
+as busy time in the Scheduler, the heatmap, and on each member profile.

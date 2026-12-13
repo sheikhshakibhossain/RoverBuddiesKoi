@@ -12,6 +12,7 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default("15m"),
   JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
   CLIENT_URL: z.string().default("https://roverbuddieskoi.vercel.app"),
+  NEON_AUTH_BASE_URL: z.string().optional(),
 })
 
 const _env = envSchema.safeParse(process.env)

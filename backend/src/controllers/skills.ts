@@ -1,6 +1,22 @@
 import { Request, Response, NextFunction } from "express"
 import { prisma } from "../db.js"
-import { NotFoundError, ValidationError } from "../utils/errors.js"
+import { createNotification } from "./notifications.js"
+import { notifyManagersAboutUser } from "../services/notifications.js"
+import { ForbiddenError, NotFoundError, ValidationError } from "../utils/errors.js"
+import { canManageUser } from "../services/scope.js"
+
+async function notifyManagersAboutSkill(userId: string, skillName: string) {
+  const requester = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { team: true, subteams: true },
+  })
+  if (!requester) return
+  await notifyManagersAboutUser(requester, {
+    type: "skill_request",
+    title: "New skill request",
+    message: `${requester.name} requested the skill "${skillName}".`,
+  })
+}
 
 export async function getSkillsCatalog(req: Request, res: Response, next: NextFunction) {
   try {
@@ -80,6 +96,7 @@ export async function requestSkill(req: Request, res: Response, next: NextFuncti
         where: { id: existing.id },
         data: { status: "PENDING" },
       })
+      await notifyManagersAboutSkill(userId, skill.name)
       return res.json({ message: "Skill request resubmitted", userSkill: updated, skill })
     }
 
@@ -91,6 +108,7 @@ export async function requestSkill(req: Request, res: Response, next: NextFuncti
       },
     })
 
+    await notifyManagersAboutSkill(userId, skill.name)
     res.status(201).json({ message: "Skill request submitted for manager approval", userSkill, skill })
   } catch (error) {
     next(error)
@@ -131,8 +149,9 @@ export async function getPendingSkills(req: Request, res: Response, next: NextFu
     const currentUser = req.user!
 
     const pending = await prisma.userSkill.findMany({
-      where: { 
+      where: {
         status: "PENDING",
+        user: { organizationId: currentUser.organizationId },
       },
       include: {
         user: {
@@ -147,17 +166,16 @@ export async function getPendingSkills(req: Request, res: Response, next: NextFu
     })
 
     // Filter by manager RBAC scope
-    let scopedPending = pending
-    if (currentUser.role === "TEAM_MANAGER" && currentUser.teamId) {
-      scopedPending = pending.filter((p) => p.user.teamId === currentUser.teamId)
-    } else if (currentUser.role === "SUBTEAM_MANAGER" && currentUser.subteamIds.length > 0) {
-      scopedPending = pending.filter((p) => 
-        p.user.subteams.some((st) => currentUser.subteamIds.includes(st.subteamId))
-      )
-    }
+    const scopedPending = pending.filter((p) => canManageUser(currentUser, {
+      id: p.user.id,
+      role: p.user.role,
+      teamId: p.user.teamId,
+      subteamIds: p.user.subteams.map((st) => st.subteamId),
+    }))
 
     const result = scopedPending.map((p) => ({
       id: p.id,
+      memberId: p.user.id,
       memberName: p.user.name,
       member: p.user.name,
       initials: p.user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "U",
@@ -176,13 +194,30 @@ export async function getPendingSkills(req: Request, res: Response, next: NextFu
   }
 }
 
+async function loadManagedSkillRequest(req: Request, id: string) {
+  const currentUser = req.user!
+  const userSkill = await prisma.userSkill.findUnique({
+    where: { id },
+    include: { user: { include: { subteams: true } } },
+  })
+  if (!userSkill || userSkill.user.organizationId !== currentUser.organizationId) throw new NotFoundError("Skill request not found")
+  const allowed = canManageUser(currentUser, {
+    id: userSkill.user.id,
+    role: userSkill.user.role,
+    teamId: userSkill.user.teamId,
+    subteamIds: userSkill.user.subteams.map((st) => st.subteamId),
+  })
+  if (!allowed) throw new ForbiddenError("You cannot approve skills for this member")
+  return userSkill
+}
+
 export async function approveSkill(req: Request, res: Response, next: NextFunction) {
   try {
     const id = String(req.params.id)
     const managerId = req.user!.id
 
-    const userSkill = await prisma.userSkill.findUnique({ where: { id } })
-    if (!userSkill) throw new NotFoundError("Skill request not found")
+    const req0 = await prisma.userSkill.findUnique({ where: { id }, include: { skill: true } })
+    await loadManagedSkillRequest(req, id)
 
     const updated = await prisma.userSkill.update({
       where: { id },
@@ -192,6 +227,7 @@ export async function approveSkill(req: Request, res: Response, next: NextFuncti
       },
     })
 
+    if (req0 && req0.userId !== managerId) await createNotification(req0.userId, "skill_approved", "Skill approved", `Your skill "${req0.skill?.name || "skill"}" was approved.`)
     res.json({ message: "Skill request approved", userSkill: updated })
   } catch (error) {
     next(error)
@@ -203,8 +239,8 @@ export async function rejectSkill(req: Request, res: Response, next: NextFunctio
     const id = String(req.params.id)
     const managerId = req.user!.id
 
-    const userSkill = await prisma.userSkill.findUnique({ where: { id } })
-    if (!userSkill) throw new NotFoundError("Skill request not found")
+    const req0 = await prisma.userSkill.findUnique({ where: { id }, include: { skill: true } })
+    await loadManagedSkillRequest(req, id)
 
     const updated = await prisma.userSkill.update({
       where: { id },
@@ -214,6 +250,7 @@ export async function rejectSkill(req: Request, res: Response, next: NextFunctio
       },
     })
 
+    if (req0 && req0.userId !== managerId) await createNotification(req0.userId, "skill_rejected", "Skill rejected", `Your skill "${req0.skill?.name || "skill"}" was rejected.`)
     res.json({ message: "Skill request rejected", userSkill: updated })
   } catch (error) {
     next(error)

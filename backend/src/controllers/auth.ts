@@ -1,272 +1,107 @@
 import { Request, Response, NextFunction } from "express"
-import bcrypt from "bcryptjs"
-import jwt from "jsonwebtoken"
-import { z } from "zod"
 import { prisma } from "../db.js"
-import { config } from "../config/index.js"
-import { AppError, UnauthorizedError, ValidationError, NotFoundError } from "../utils/errors.js"
+import { UnauthorizedError, ValidationError, NotFoundError } from "../utils/errors.js"
 import { Role } from "@prisma/client"
-import { parseRoutineExcel } from "../services/routineParser.js"
+import { createNeonAccount } from "../services/neonAuth.js"
+import { notifyManagersAboutUser } from "../services/notifications.js"
 
-export const registerSchema = z.object({
-  body: z.object({
-    name: z.string().min(2, "Name must be at least 2 characters"),
-    email: z.string().email("Invalid email address"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
-    role: z.nativeEnum(Role).default(Role.MEMBER),
-    teamName: z.string().optional(),
-    subteamNames: z.array(z.string()).optional(),
-    batch: z.string().default("2023"),
-    whatsapp: z.string().min(8, "Valid WhatsApp number required"),
-  }),
-})
+function normalizeUniversityEmail(value: unknown): string | null {
+  const email = String(value || "").trim().toLowerCase()
+  if (!email) return null
+  if (!/^[^\s@]+@([a-z0-9-]+\.)*uiu\.ac\.bd$/i.test(email)) {
+    throw new ValidationError("University email must end with uiu.ac.bd.")
+  }
+  return email
+}
 
-export const loginSchema = z.object({
-  body: z.object({
-    email: z.string().email(),
-    password: z.string().min(1),
-  }),
-})
+function normalizeUniversityId(value: unknown): string | null {
+  const id = String(value || "").trim()
+  if (!id) return null
+  if (!/^\d{10}$/.test(id)) {
+    throw new ValidationError("University ID must be exactly 10 digits.")
+  }
+  return id
+}
 
-export async function register(req: Request, res: Response, next: NextFunction) {
-  try {
-    let { name, email, password, role, teamName, subteamNames, batch, whatsapp } = req.body
+function normalizeWhatsapp(value: unknown): string {
+  const raw = String(value || "").trim()
+  if (!raw) return ""
+  let digits = raw.replace(/\D/g, "")
+  if (digits.length === 13 && digits.startsWith("880")) {
+    digits = "0" + digits.slice(3)
+  } else if (digits.length === 10 && digits.startsWith("1")) {
+    digits = "0" + digits
+  }
+  if (digits.length !== 11 || !digits.startsWith("01")) {
+    throw new ValidationError("WhatsApp number must be 11 digits starting with 01 (e.g. +88 01712345678).")
+  }
+  return digits
+}
 
-    if (typeof subteamNames === "string") {
-      try {
-        subteamNames = JSON.parse(subteamNames)
-      } catch (e) {
-        subteamNames = [subteamNames]
-      }
-    }
+// One person, one account: reject identity values already used by another user.
+// WhatsApp placeholder numbers (dummy defaults) are exempt from the check.
+const WHATSAPP_PLACEHOLDERS = new Set(["880123456789", "0123456789"])
 
-    const existingUser = await prisma.user.findUnique({ where: { email } })
-    if (existingUser) {
-      throw new ValidationError("An account with this email already exists")
-    }
-
-    // Default Org
-    let org = await prisma.organization.findFirst()
-    if (!org) {
-      org = await prisma.organization.create({
-        data: { name: "CAIR Lab", code: "cair-lab" },
-      })
-    }
-
-    // Team Lookup
-    let teamId: string | null = null
-    if (teamName) {
-      let team = await prisma.team.findFirst({
-        where: { name: teamName, organizationId: org.id },
-      })
-      if (!team) {
-        team = await prisma.team.create({
-          data: { name: teamName, organizationId: org.id },
-        })
-      }
-      teamId = team.id
-    }
-
-    // Password Hashing
-    const passwordHash = await bcrypt.hash(password, 10)
-
-    // Initials calculation
-    const initials = name
-      .split(" ")
-      .map((part: string) => part[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2)
-
-    const actualRole = role
-    const requestedRole = null
-
-    const user = await prisma.user.create({
-      data: {
-        name,
-        email,
-        passwordHash,
-        role: actualRole as Role,
-        requestedRole: requestedRole as Role | null,
-        initials,
-        organizationId: org.id,
-        teamId,
-        batch: batch || "2023",
-        whatsapp: whatsapp || "880123456789",
-      },
+async function assertIdentityUnique(opts: {
+  selfId: string
+  universityEmail?: string | null
+  universityId?: string | null
+  whatsapp?: string
+}) {
+  const { selfId, universityEmail, universityId, whatsapp } = opts
+  if (universityEmail) {
+    const dup = await prisma.user.findFirst({
+      where: { universityEmail: { equals: universityEmail, mode: "insensitive" }, id: { not: selfId } },
+      select: { id: true },
     })
-
-    // Assign subteams
-    if (subteamNames && Array.isArray(subteamNames) && teamId) {
-      for (const stName of subteamNames) {
-        let subteam = await prisma.subteam.findFirst({
-          where: { name: stName, teamId },
-        })
-        if (!subteam) {
-          subteam = await prisma.subteam.create({
-            data: { name: stName, teamId },
-          })
-        }
-        await prisma.userSubteam.create({
-          data: { userId: user.id, subteamId: subteam.id },
-        })
-      }
-    }
-
-    // Handle routine file if uploaded during register
-    if (req.file) {
-      const activeSemester = await prisma.semester.findFirst({
-        where: { organizationId: org.id, isActive: true },
-      })
-      if (activeSemester) {
-        const slots = parseRoutineExcel(req.file.buffer)
-        for (const slot of slots) {
-          await prisma.classRoutine.create({
-            data: {
-              userId: user.id,
-              semesterId: activeSemester.id,
-              day: slot.day,
-              startTime: slot.startTime,
-              endTime: slot.endTime,
-              course: slot.course,
-              room: slot.room,
-            },
-          })
-        }
-      }
-    }
-
-    const accessToken = jwt.sign({ userId: user.id }, config.JWT_SECRET, { expiresIn: "15m" })
-    const refreshToken = jwt.sign({ userId: user.id }, config.JWT_REFRESH_SECRET, { expiresIn: "7d" })
-
-    await prisma.refreshToken.create({
-      data: {
-        userId: user.id,
-        token: refreshToken,
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
+    if (dup) throw new ValidationError("This university email is already used by another account.")
+  }
+  if (universityId) {
+    const dup = await prisma.user.findFirst({
+      where: { universityId, id: { not: selfId } },
+      select: { id: true },
     })
-
-    res.status(201).json({
-      message: "Registration successful",
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        initials: user.initials,
-        batch: user.batch,
-        whatsapp: user.whatsapp,
-        team: teamName || "UMRT",
-        subteam: subteamNames?.[0] || "Software",
-      },
-      accessToken,
-      refreshToken,
+    if (dup) throw new ValidationError("This university ID is already used by another account.")
+  }
+  if (whatsapp && !WHATSAPP_PLACEHOLDERS.has(whatsapp)) {
+    const dup = await prisma.user.findFirst({
+      where: { whatsapp, id: { not: selfId } },
+      select: { id: true },
     })
-  } catch (error) {
-    next(error)
+    if (dup) throw new ValidationError("This WhatsApp number is already used by another account.")
   }
 }
 
-export async function login(req: Request, res: Response, next: NextFunction) {
-  try {
-    const { email, password } = req.body
-
-    if (!email || !password) {
-      throw new ValidationError("Email and password are required")
-    }
-
-    const cleanEmail = email.trim().toLowerCase()
-
-    const user = await prisma.user.findFirst({
-      where: {
-        email: {
-          equals: cleanEmail,
-          mode: "insensitive",
-        },
-      },
-      include: {
-        team: true,
-        subteams: { include: { subteam: true } },
-      },
-    })
-
-    if (!user) {
-      throw new UnauthorizedError("Invalid email or password")
-    }
-
-    const isMatch = await bcrypt.compare(password, user.passwordHash)
-    if (!isMatch) {
-      throw new UnauthorizedError("Invalid email or password")
-    }
-
-    const accessToken = jwt.sign({ userId: user.id }, config.JWT_SECRET, { expiresIn: "15m" })
-    const refreshToken = jwt.sign({ userId: user.id }, config.JWT_REFRESH_SECRET, { expiresIn: "7d" })
-
-    try {
-      await prisma.refreshToken.create({
-        data: {
-          userId: user.id,
-          token: refreshToken,
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        },
-      })
-    } catch (tokenErr) {
-      console.warn("Non-fatal: could not persist refresh token:", tokenErr)
-    }
-
-    const primarySubteam = user.subteams[0]?.subteam?.name || "Software"
-
-    res.json({
-      message: "Login successful",
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        initials: user.initials,
-        batch: user.batch,
-        whatsapp: user.whatsapp,
-        team: user.team?.name || "UMRT",
-        subteam: primarySubteam,
-      },
-      accessToken,
-      refreshToken,
-    })
-  } catch (error) {
-    next(error)
+function mapAuthUser(user: any) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    requestedRole: user.requestedRole || "",
+    initials: user.initials,
+    batch: user.batch,
+    whatsapp: user.whatsapp,
+    universityEmail: user.universityEmail || "",
+    universityId: user.universityId || "",
+    dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().slice(0, 10) : "",
+    emailVerified: user.emailVerified,
+    onboardingCompleted: user.onboardingCompleted,
+    approvalStatus: user.approvalStatus || "APPROVED",
+    avatarUrl: user.avatarUrl || "",
+    team: user.team?.name || "",
+    subteam: user.subteams?.[0]?.subteam?.name || "",
   }
 }
 
-export async function refreshToken(req: Request, res: Response, next: NextFunction) {
-  try {
-    const { token } = req.body
-    if (!token) throw new UnauthorizedError("Refresh token is required")
-
-    const savedToken = await prisma.refreshToken.findUnique({ where: { token } })
-    if (!savedToken || savedToken.expiresAt < new Date()) {
-      throw new UnauthorizedError("Invalid or expired refresh token")
-    }
-
-    const decoded = jwt.verify(token, config.JWT_REFRESH_SECRET) as { userId: string }
-    const accessToken = jwt.sign({ userId: decoded.userId }, config.JWT_SECRET, { expiresIn: "15m" })
-
-    res.json({ accessToken })
-  } catch (error) {
-    next(error)
-  }
-}
-
-export async function logout(req: Request, res: Response, next: NextFunction) {
-  try {
-    const { token } = req.body
-    if (token) {
-      await prisma.refreshToken.deleteMany({ where: { token } })
-    }
-    res.json({ message: "Logout successful" })
-  } catch (error) {
-    next(error)
-  }
+async function findUserWithProfile(id: string) {
+  return prisma.user.findUnique({
+    where: { id },
+    include: {
+      team: true,
+      subteams: { include: { subteam: true } },
+    },
+  })
 }
 
 export async function getMe(req: Request, res: Response, next: NextFunction) {
@@ -282,17 +117,7 @@ export async function getMe(req: Request, res: Response, next: NextFunction) {
 
     if (!user) throw new UnauthorizedError()
 
-    res.json({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      initials: user.initials,
-      batch: user.batch,
-      whatsapp: user.whatsapp,
-      team: user.team?.name || "UMRT",
-      subteam: user.subteams[0]?.subteam?.name || "Software",
-    })
+    res.json(mapAuthUser(user))
   } catch (error) {
     next(error)
   }
@@ -315,7 +140,7 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
   try {
     if (!req.user) throw new UnauthorizedError()
     const userId = req.user.id
-    const { name, email, whatsapp, batch, team, teamName, subteam, subteamNames } = req.body
+    const { name, email, whatsapp, batch, team, teamName, subteam, subteamNames, universityEmail, universityId, dateOfBirth } = req.body
 
     const updateData: any = {}
 
@@ -343,12 +168,31 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
 
     // WhatsApp
     if (whatsapp !== undefined && typeof whatsapp === "string") {
-      updateData.whatsapp = whatsapp.trim()
+      updateData.whatsapp = normalizeWhatsapp(whatsapp)
     }
 
     // Batch
     if (batch !== undefined && typeof batch === "string") {
       updateData.batch = batch.trim()
+    }
+
+    if (universityEmail !== undefined) {
+      updateData.universityEmail = normalizeUniversityEmail(universityEmail)
+    }
+
+    if (universityId !== undefined) {
+      updateData.universityId = normalizeUniversityId(universityId)
+    }
+
+    if (dateOfBirth !== undefined) {
+      const value = String(dateOfBirth || "").trim()
+      if (!value) {
+        updateData.dateOfBirth = null
+      } else {
+        const parsed = new Date(value)
+        if (Number.isNaN(parsed.getTime())) throw new ValidationError("Invalid date of birth.")
+        updateData.dateOfBirth = parsed
+      }
     }
 
     // Team
@@ -363,6 +207,14 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
         teamId = foundTeam.id
       }
     }
+
+    // Block duplicates before saving — one person, one account
+    await assertIdentityUnique({
+      selfId: userId,
+      universityEmail: (updateData.universityEmail as string | null | undefined) ?? undefined,
+      universityId: (updateData.universityId as string | null | undefined) ?? undefined,
+      whatsapp: updateData.whatsapp as string | undefined,
+    })
 
     // Apply User table updates (Role is purposely NOT included, preserving existing role)
     if (Object.keys(updateData).length > 0) {
@@ -380,24 +232,30 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
       targetSubteams.push(subteam.trim())
     }
 
-    if (targetSubteams.length > 0 && teamId) {
-      // Remove previous user subteam relations
+    if (targetSubteams.length > 0) {
+      if (!teamId) {
+        throw new ValidationError("Please select a team before selecting a subteam.")
+      }
+
+      // Only existing owner-managed subteams can be assigned
+      const resolvedSubteamIds: string[] = []
+      for (const stName of targetSubteams) {
+        const st = await prisma.subteam.findFirst({
+          where: { name: stName, teamId },
+        })
+        if (!st) {
+          throw new ValidationError(`Subteam "${stName}" does not exist in the selected team.`)
+        }
+        resolvedSubteamIds.push(st.id)
+      }
+
       await prisma.userSubteam.deleteMany({
         where: { userId },
       })
 
-      // Link to new subteams
-      for (const stName of targetSubteams) {
-        let st = await prisma.subteam.findFirst({
-          where: { name: stName, teamId },
-        })
-        if (!st) {
-          st = await prisma.subteam.create({
-            data: { name: stName, teamId },
-          })
-        }
+      for (const subteamId of [...new Set(resolvedSubteamIds)]) {
         await prisma.userSubteam.create({
-          data: { userId, subteamId: st.id },
+          data: { userId, subteamId },
         })
       }
     }
@@ -415,18 +273,297 @@ export async function updateProfile(req: Request, res: Response, next: NextFunct
 
     res.json({
       message: "Profile updated successfully",
-      user: {
-        id: updatedUser.id,
-        name: updatedUser.name,
-        email: updatedUser.email,
-        role: updatedUser.role,
-        initials: updatedUser.initials,
-        batch: updatedUser.batch,
-        whatsapp: updatedUser.whatsapp,
-        team: updatedUser.team?.name || "UMRT",
-        subteam: updatedUser.subteams[0]?.subteam?.name || "Software",
+      user: mapAuthUser(updatedUser),
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function completeOnboarding(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw new UnauthorizedError()
+
+    const userId = req.user.id
+    const {
+      name,
+      universityEmail,
+      universityId,
+      batch,
+      dateOfBirth,
+      whatsapp,
+      role,
+      teamName,
+      team,
+      subteam,
+      subteamNames,
+    } = req.body
+
+    const updateData: any = { onboardingCompleted: true }
+
+    if (name !== undefined) {
+      const trimmedName = String(name || "").trim()
+      if (trimmedName.length > 0) {
+        if (trimmedName.length < 2) throw new ValidationError("Name must be at least 2 characters.")
+        updateData.name = trimmedName
+        const parts = trimmedName.split(" ").filter(Boolean)
+        updateData.initials = parts.length > 1
+          ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+          : trimmedName.slice(0, 2).toUpperCase()
+      }
+    }
+
+    if (universityEmail !== undefined) {
+      updateData.universityEmail = normalizeUniversityEmail(universityEmail)
+    }
+
+    if (universityId !== undefined) {
+      updateData.universityId = normalizeUniversityId(universityId)
+    }
+
+    if (batch !== undefined) {
+      updateData.batch = String(batch || "").trim()
+    }
+
+    if (whatsapp !== undefined) {
+      updateData.whatsapp = normalizeWhatsapp(whatsapp)
+    }
+
+    if (dateOfBirth !== undefined) {
+      const value = String(dateOfBirth || "").trim()
+      if (!value) {
+        updateData.dateOfBirth = null
+      } else {
+        const parsed = new Date(value)
+        if (Number.isNaN(parsed.getTime())) throw new ValidationError("Invalid date of birth.")
+        updateData.dateOfBirth = parsed
+      }
+    }
+
+    // Elevated roles are never granted directly. They are stored as a pending request
+    // that an Organization Owner approves from the Members page.
+    if (role !== undefined && role !== null && role !== "") {
+      const roleKey = String(role).toUpperCase()
+      const roleMap: Record<string, Role> = {
+        MEMBER: Role.MEMBER,
+        SUBTEAM_MANAGER: Role.SUBTEAM_MANAGER,
+        TEAM_MANAGER: Role.TEAM_MANAGER,
+      }
+      if (!roleMap[roleKey]) {
+        throw new ValidationError("Organization Owner accounts cannot be self-assigned.")
+      }
+      const requested = roleMap[roleKey]
+      if (requested === req.user.role || requested === Role.MEMBER) {
+        updateData.requestedRole = null
+      } else {
+        updateData.requestedRole = requested
+      }
+    }
+
+    let targetSubteams: string[] = []
+    if (Array.isArray(subteamNames)) {
+      targetSubteams = subteamNames.filter(Boolean).map(String)
+    } else if (typeof subteamNames === "string" && subteamNames.trim()) {
+      targetSubteams = [subteamNames.trim()]
+    } else if (typeof subteam === "string" && subteam.trim()) {
+      targetSubteams = [subteam.trim()]
+    }
+
+    const targetTeamName = String(teamName || team || "").trim()
+    let teamId = req.user.teamId
+    let teamChanged = false
+
+    if (targetTeamName) {
+      const foundTeam = await prisma.team.findFirst({
+        where: { name: targetTeamName, organizationId: req.user.organizationId },
+      })
+      if (!foundTeam) {
+        throw new ValidationError("Selected team does not exist. Please ask an Organization Owner to create it first.")
+      }
+      updateData.teamId = foundTeam.id
+      teamId = foundTeam.id
+      teamChanged = true
+    }
+
+    const resolvedSubteamIds: string[] = []
+    if (targetSubteams.length > 0) {
+      if (!teamId) throw new ValidationError("Please select a team before selecting a subteam.")
+      for (const stName of targetSubteams) {
+        const st = await prisma.subteam.findFirst({
+          where: { name: stName, teamId },
+        })
+        if (!st) throw new ValidationError(`Subteam "${stName}" does not exist in the selected team.`)
+        resolvedSubteamIds.push(st.id)
+      }
+    }
+
+    // Block duplicates before saving — one person, one account
+    await assertIdentityUnique({
+      selfId: userId,
+      universityEmail: (updateData.universityEmail as string | null | undefined) ?? undefined,
+      universityId: (updateData.universityId as string | null | undefined) ?? undefined,
+      whatsapp: updateData.whatsapp as string | undefined,
+    })
+
+    const before = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { onboardingCompleted: true, approvalStatus: true },
+    })
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+    })
+
+    if (resolvedSubteamIds.length > 0 || teamChanged) {
+      await prisma.userSubteam.deleteMany({ where: { userId } })
+      for (const subteamId of [...new Set(resolvedSubteamIds)]) {
+        await prisma.userSubteam.create({ data: { userId, subteamId } })
+      }
+    }
+
+    const updatedUser = await findUserWithProfile(userId)
+    if (!updatedUser) throw new NotFoundError("User not found")
+
+    // The first completed profile is the "member request" managers need to see.
+    if (before?.onboardingCompleted === false && updatedUser.approvalStatus === "PENDING") {
+      await notifyManagersAboutUser(
+        updatedUser,
+        {
+          type: "member_request",
+          title: "New member request",
+          message: `${updatedUser.name} submitted a profile for approval${updatedUser.team ? ` (${updatedUser.team})` : ""}.`,
+        },
+      )
+    }
+
+    res.json({
+      message: "Profile setup completed.",
+      user: mapAuthUser(updatedUser),
+    })
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function getOrganizationOwners(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw new UnauthorizedError()
+
+    const owners = await prisma.user.findMany({
+      where: {
+        organizationId: req.user.organizationId,
+        role: req.user.role === Role.DEV ? { in: [Role.ORG_OWNER, Role.DEV] } : Role.ORG_OWNER,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        whatsapp: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "asc" },
+    })
+
+    res.json(owners)
+  } catch (error) {
+    next(error)
+  }
+}
+
+export async function createOrganizationOwner(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!req.user) throw new UnauthorizedError()
+
+    const existingUserId = String(req.body.existingUserId || "").trim()
+
+    // Promote an existing member to Organization Owner.
+    if (existingUserId) {
+      const member = await prisma.user.findFirst({
+        where: { id: existingUserId, organizationId: req.user.organizationId },
+        select: { id: true, name: true, email: true, role: true },
+      })
+      if (!member) throw new NotFoundError("Member not found")
+      if (member.role === Role.DEV) throw new NotFoundError("Member not found")
+      if (member.role === Role.ORG_OWNER) {
+        throw new ValidationError("This member is already an Organization Owner")
+      }
+
+      const [, , owner] = await prisma.$transaction([
+        prisma.userSubteam.deleteMany({ where: { userId: member.id } }),
+        prisma.user.updateMany({
+          where: { id: member.id },
+          data: {
+            role: Role.ORG_OWNER,
+            requestedRole: null,
+            teamId: null,
+            isBlocked: false,
+            approvalStatus: "APPROVED",
+            onboardingCompleted: true,
+          },
+        }),
+        prisma.user.findUniqueOrThrow({
+          where: { id: member.id },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            whatsapp: true,
+            createdAt: true,
+          },
+        }),
+      ])
+
+      res.json({ message: "Member promoted to Organization Owner successfully", user: owner })
+      return
+    }
+
+    const name = String(req.body.name || "").trim()
+    const email = String(req.body.email || "").trim().toLowerCase()
+    const password = String(req.body.password || "")
+    const whatsapp = String(req.body.whatsapp || "880123456789").trim()
+
+    if (name.length < 2) throw new ValidationError("Name must be at least 2 characters")
+    if (!/^\S+@\S+\.\S+$/.test(email)) throw new ValidationError("Invalid email address")
+    if (password.length < 6) throw new ValidationError("Password must be at least 6 characters")
+
+    const existing = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+    })
+    if (existing) throw new ValidationError("An account with this email already exists")
+
+    const neonUser = await createNeonAccount({ name, email, password })
+    const initials = name
+      .split(" ")
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2)
+
+    const owner = await prisma.user.create({
+      data: {
+        name,
+        email,
+        neonAuthUserId: neonUser.id,
+        initials,
+        role: Role.ORG_OWNER,
+        organizationId: req.user.organizationId,
+        batch: String(req.body.batch || "2024"),
+        whatsapp,
+        emailVerified: neonUser.emailVerified === true,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        whatsapp: true,
+        createdAt: true,
       },
     })
+
+    res.status(201).json({ message: "Organization owner created successfully", user: owner })
   } catch (error) {
     next(error)
   }

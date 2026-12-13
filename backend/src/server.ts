@@ -7,6 +7,7 @@ import { AppError } from "./utils/errors.js"
 
 import authRoutes from "./routes/auth.js"
 import memberRoutes from "./routes/members.js"
+import notificationRoutes from "./routes/notifications.js"
 import routineRoutes from "./routes/routines.js"
 import skillRoutes from "./routes/skills.js"
 import heatmapRoutes from "./routes/heatmap.js"
@@ -14,6 +15,13 @@ import aiRoutes from "./routes/ai.js"
 import semesterRoutes from "./routes/semesters.js"
 import teamRoutes from "./routes/teams.js"
 import projectRoutes from "./routes/projects.js"
+import meetingRoutes from "./routes/meetings.js"
+import chatRoutes from "./routes/chat.js"
+import issueRoutes from "./routes/issues.js"
+import announcementRoutes from "./routes/announcements.js"
+import eventRoutes from "./routes/events.js"
+import academicRoutes from "./routes/academic.js"
+import devRoutes from "./routes/dev.js"
 
 const app = express()
 
@@ -66,6 +74,7 @@ app.get("/api/health", (_req, res) => {
 // 5. API Routes
 app.use("/api/auth", authRoutes)
 app.use("/api/members", memberRoutes)
+app.use("/api/notifications", notificationRoutes)
 app.use("/api/routines", routineRoutes)
 app.use("/api/skills", skillRoutes)
 app.use("/api/heatmap", heatmapRoutes)
@@ -73,6 +82,13 @@ app.use("/api/ai", aiRoutes)
 app.use("/api/semesters", semesterRoutes)
 app.use("/api/teams",    teamRoutes)
 app.use("/api/projects", projectRoutes)
+app.use("/api/meetings", meetingRoutes)
+app.use("/api", chatRoutes)
+app.use("/api/issues", issueRoutes)
+app.use("/api/announcements", announcementRoutes)
+app.use("/api/events", eventRoutes)
+app.use("/api/academic", academicRoutes)
+app.use("/api/dev", devRoutes)
 
 // 6. 404 Handler
 app.use((_req, res) => {
@@ -81,19 +97,20 @@ app.use((_req, res) => {
 
 // 7. Global Error Handler
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  console.error("Unhandled Error:", err)
-
   const statusCode = typeof err.statusCode === "number" ? err.statusCode : (err instanceof AppError ? err.statusCode : 500)
   const message = err.message || "Internal server error"
 
-  if (statusCode >= 400 && statusCode < 500) {
-    return res.status(statusCode).json({ error: message, message })
+  // Only log unexpected internal server errors (5xx)
+  if (statusCode >= 500) {
+    console.error("Internal Server Error:", err)
+    return res.status(500).json({
+      error: config.NODE_ENV === "production" ? "Internal server error" : (err.message || "Unknown error"),
+      message: err.message || "Internal server error",
+    })
   }
 
-  res.status(500).json({
-    error: config.NODE_ENV === "production" ? (err.message || "Internal server error") : err.message || "Unknown error",
-    message: err.message || "Internal server error",
-  })
+  // 4xx operational responses (401 Unauthorized, 403 Forbidden, 400 Bad Request, etc.)
+  return res.status(statusCode).json({ error: message, message })
 })
 
 // 8. Start server listener

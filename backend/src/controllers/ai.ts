@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express"
 import { prisma } from "../db.js"
 import { calculateAvailability, getDhakaTimeParts, timeToMinutes, format12Hour, isFreeDuringInterval } from "../services/availability.js"
 import { DayOfWeek } from "@prisma/client"
+import { visibleUsersWhere } from "../services/scope.js"
 
 const TEAMS = ["UMRT", "URRT", "Team XYZ"]
 const SUBTEAMS = ["Software", "Mechanical", "Electrical", "Communication", "Science", "Media", "UI/UX"]
@@ -116,8 +117,9 @@ export async function processAIChat(req: Request, res: Response, next: NextFunct
     // STEP 1: DATABASE
     // Fetch live organization members, routines, subteams, and approved skills
     // ──────────────────────────────────────────────────────────────────────────
+    // Team isolation: the assistant only answers from the viewer's own team (owner sees all)
     const users = await prisma.user.findMany({
-      where: { organizationId: currentUser.organizationId },
+      where: visibleUsersWhere(currentUser),
       include: {
         team: true,
         subteams: { include: { subteam: true } },

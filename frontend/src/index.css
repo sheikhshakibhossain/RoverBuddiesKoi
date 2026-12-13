@@ -115,7 +115,95 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+button,
+[role="button"],
+input[type="button"],
+input[type="submit"],
+input[type="reset"] {
+  cursor: pointer;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 ::-webkit-scrollbar           { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track     { background: transparent; }
 ::-webkit-scrollbar-thumb     { background: var(--border); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+
+/* Native date-picker button icon: the browser default is black, which is
+   invisible on the dark card background. Invert it so it renders white. */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.85;
+  cursor: pointer;
+}
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+}
+
+/* Light theme overrides */
+html.light {
+  --background: oklch(0.98 0 0);
+  --foreground: oklch(0.12 0 0);
+  color-scheme: light;
+}
+html.light body {
+  background: oklch(0.98 0 0);
+  color: oklch(0.12 0 0);
+}
+
+/* Comprehensive light theme overrides */
+html.light, html.light body {
+  --background: oklch(0.98 0 0);
+  --foreground: oklch(0.13 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.13 0 0);
+  --border: oklch(0.88 0 0);
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.45 0 0);
+  --primary: oklch(0.55 0.15 240);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.94 0 0);
+  --secondary-foreground: oklch(0.13 0 0);
+  --accent: oklch(0.94 0 0);
+  --accent-foreground: oklch(0.13 0 0);
+  --destructive: oklch(0.55 0.22 25);
+  --destructive-foreground: oklch(1 0 0);
+  --ring: oklch(0.55 0.15 240);
+  --input: oklch(0.88 0 0);
+  color-scheme: light;
+}
+html.light .bg-background { background-color: oklch(0.98 0 0) !important; }
+html.light .bg-card { background-color: oklch(1 0 0) !important; }
+html.light .text-foreground { color: oklch(0.13 0 0) !important; }
+html.light .text-muted-foreground { color: oklch(0.45 0 0) !important; }
+html.light .border-border { border-color: oklch(0.88 0 0) !important; }
+html.light, html.light body {
+  --sidebar: oklch(0.96 0 0);
+  --sidebar-foreground: oklch(0.20 0 0);
+  --sidebar-muted: oklch(0.92 0 0);
+  --sidebar-muted-foreground: oklch(0.45 0 0);
+  --sidebar-accent: oklch(0.88 0 0);
+  --sidebar-accent-foreground: oklch(0.13 0 0);
+  --sidebar-border: oklch(0.86 0 0);
+  --sidebar-ring: oklch(0.55 0.15 240);
+}
+html.light .bg-sidebar { background-color: oklch(0.96 0 0) !important; }
+html.light .text-sidebar-foreground { color: oklch(0.20 0 0) !important; }
+html.light .border-sidebar-border { border-color: oklch(0.86 0 0) !important; }
+
+html.light, html.light body {
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.13 0 0);
+}
+html.light .bg-popover { background-color: oklch(1 0 0) !important; }
+html.light .text-popover-foreground { color: oklch(0.13 0 0) !important; }
+html.light input[type="date"] {
+  color-scheme: light;
+}
+html.light input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: none;
+}

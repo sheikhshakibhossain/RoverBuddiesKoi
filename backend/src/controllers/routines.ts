@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express"
 import { prisma } from "../db.js"
 import { parseRoutineExcel } from "../services/routineParser.js"
 import { ValidationError } from "../utils/errors.js"
+import { isOwnerLike } from "../services/scope.js"
 
 export async function uploadRoutine(req: Request, res: Response, next: NextFunction) {
   try {
@@ -145,7 +146,7 @@ export async function deleteSlot(req: Request, res: Response, next: NextFunction
     if (!existing) {
       throw new ValidationError("Time slot not found.")
     }
-    if (existing.userId !== userId && req.user!.role !== "ORG_OWNER") {
+    if (existing.userId !== userId && !isOwnerLike(req.user!.role)) {
       throw new ValidationError("You do not have permission to delete this slot.")
     }
 
@@ -166,7 +167,7 @@ export async function updateSlot(req: Request, res: Response, next: NextFunction
     if (!existing) {
       throw new ValidationError("Time slot not found.")
     }
-    if (existing.userId !== userId && req.user!.role !== "ORG_OWNER") {
+    if (existing.userId !== userId && !isOwnerLike(req.user!.role)) {
       throw new ValidationError("You do not have permission to update this slot.")
     }
 

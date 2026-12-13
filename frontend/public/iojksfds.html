@@ -1,0 +1,260 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" width="100%" role="img"
+    aria-label="Wheeled rover, tracked rover and aerial drone">
+    <defs>
+        <radialGradient id="bg">
+            <stop stop-color="#25313c" />
+            <stop offset="1" stop-color="#101116" />
+        </radialGradient>
+        <linearGradient id="glass" x2="80%" y2="100%">
+            <stop stop-color="#8396b4" stop-opacity=".65" />
+            <stop offset=".38" stop-color="#34445e" />
+            <stop offset="1" stop-color="#0a1020" />
+        </linearGradient>
+        <linearGradient id="blue" x2="65%" y2="100%">
+            <stop stop-color="#18a4e8" />
+            <stop offset=".55" stop-color="#075389" />
+            <stop offset="1" stop-color="#101428" />
+        </linearGradient>
+        <linearGradient id="metal" x2="20%" y2="100%">
+            <stop stop-color="#aebed2" />
+            <stop offset=".35" stop-color="#52647c" />
+            <stop offset="1" stop-color="#151b2d" />
+        </linearGradient>
+        <linearGradient id="rubber" x2="0%" y2="100%">
+            <stop stop-color="#49536a" />
+            <stop offset=".5" stop-color="#1d2536" />
+            <stop offset="1" stop-color="#090d16" />
+        </linearGradient>
+        <pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse">
+            <path d="M12 0H0V12" fill="none" stroke="#53b6ef" stroke-opacity=".12" stroke-width=".6" />
+        </pattern>
+        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="5" result="b" />
+            <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+            </feMerge>
+        </filter>
+        <filter id="shadow" x="-50%" y="-100%" width="200%" height="300%">
+            <feGaussianBlur stdDeviation="15" />
+        </filter>
+        <g id="joint">
+            <circle r="23" fill="url(#glass)" stroke="#6d91b1" />
+            <circle r="14" fill="#111b2b" stroke="#299ad2" />
+            <circle r="6" fill="#2da9e7" />
+            <circle cx="-2" cy="-2" r="2" fill="#d9f5ff" />
+        </g>
+        <g id="wheel">
+        <circle cx="12" cy="0" r="61" fill="url(#rubber)" stroke="#52617a"/>
+        <path d="M-18 -61 H12 A61 61 0 0 1 12 61 H-18 Z" fill="url(#rubber)" stroke="#52617a"/>
+        <circle cx="-18" cy="0" r="61" fill="#111827" stroke="#50728d" stroke-width="2"/>
+        <circle cx="-18" cy="0" r="49" fill="#1b2b41" stroke="#24618a"/>
+        <path d="M-18 0 L30.00 0.00" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L20.83 28.21" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L-3.17 45.65" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L-32.83 45.65" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L-56.83 28.21" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L-66.00 0.00" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L-56.83 -28.21" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L-32.83 -45.65" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L-3.17 -45.65" stroke="#657d98" stroke-width="5"/>
+        <path d="M-18 0 L20.83 -28.21" stroke="#657d98" stroke-width="5"/>
+        <circle cx="-18" cy="0" r="15" fill="url(#metal)" stroke="#8bb3d5"/>
+        <circle cx="-18" cy="0" r="6" fill="#29b6ef"/>
+        </g>
+        <g id="track">
+            <rect width="315" height="105" rx="52" fill="url(#rubber)" stroke="#667d96" stroke-width="2" />
+            <rect x="15" y="20" width="285" height="65" rx="32" fill="#111927" stroke="#344d67" />
+            <circle cx="48" cy="52" r="28" fill="url(#metal)" stroke="#617c9a" />
+            <circle cx="48" cy="52" r="15.400000000000002" fill="#162239" stroke="#2998c6" />
+            <circle cx="48" cy="52" r="5" fill="#54c9f8" />
+            <circle cx="105" cy="52" r="21" fill="url(#metal)" stroke="#617c9a" />
+            <circle cx="105" cy="52" r="11.55" fill="#162239" stroke="#2998c6" />
+            <circle cx="105" cy="52" r="5" fill="#54c9f8" />
+            <circle cx="157" cy="52" r="21" fill="url(#metal)" stroke="#617c9a" />
+            <circle cx="157" cy="52" r="11.55" fill="#162239" stroke="#2998c6" />
+            <circle cx="157" cy="52" r="5" fill="#54c9f8" />
+            <circle cx="209" cy="52" r="21" fill="url(#metal)" stroke="#617c9a" />
+            <circle cx="209" cy="52" r="11.55" fill="#162239" stroke="#2998c6" />
+            <circle cx="209" cy="52" r="5" fill="#54c9f8" />
+            <circle cx="267" cy="52" r="28" fill="url(#metal)" stroke="#617c9a" />
+            <circle cx="267" cy="52" r="15.400000000000002" fill="#162239" stroke="#2998c6" />
+            <circle cx="267" cy="52" r="5" fill="#54c9f8" />
+        </g>
+    </defs>
+    <circle cx="350" cy="270" r="240" fill="#277cbe" opacity=".022" />
+    <circle cx="850" cy="490" r="245" fill="#277cbe" opacity=".028" />
+    <path d="M40 150V65Q40 40 65 40H160 M1040 780h95q25 0 25-25v-85" fill="none" stroke="#4f7996"
+        opacity=".68" />
+    <g transform="translate(60 112) scale(.94)">
+        <ellipse cx="300" cy="365" rx="285" ry="35" fill="#000" opacity=".8" filter="url(#shadow)" />
+        <ellipse cx="300" cy="362" rx="280" ry="32" fill="#167ab6" fill-opacity=".06" stroke="#247eae"
+            stroke-opacity=".65" />
+        <!-- far-side wheels -->
+        <use href="#wheel" transform="translate(218 291) scale(.83)" />
+        <use href="#wheel" transform="translate(524 281) scale(.83)" />
+        <path d="M90 244L202 205 508 213 435 270Z" fill="url(#metal)" stroke="#7897b5" />
+        <path d="M90 244L435 270 435 307 90 281Z" fill="url(#glass)" stroke="#50799b" />
+        <path d="M435 270L508 213V250L435 307Z" fill="#17253a" stroke="#547c99" />
+        <path d="M133 196L201 166 427 183 470 216 399 249 133 230Z" fill="url(#metal)" stroke="#8da4bb" />
+        <path d="M133 196L399 215V249L133 230Z" fill="url(#blue)" stroke="#399bd2" />
+        <path d="M133 196L399 215V249L133 230Z" fill="url(#grid)" />
+        <path d="M399 215L470 183V216L399 249Z" fill="url(#glass)" stroke="#6185a5" />
+        <text x="260" y="228" fill="#b8d8ee" font-size="12" font-family="Arial" letter-spacing="3" transform="rotate(4, 276, 231)">AURION</text>        <path d="M151 211l27 2v15l-27-2z" fill="#176766" />
+        <ellipse cx="164" cy="219" rx="5" ry="6" fill="#e05c65" />
+        <path d="M116 256L75 278M408 275L425 302" stroke="#71849d" stroke-width="17" stroke-linecap="round" />
+        <use href="#wheel" transform="translate(91 310)" />
+        <use href="#wheel" transform="translate(408 333)" />
+        <path d="M186 172V20M366 182V5" stroke="#7994ae" stroke-width="6" stroke-linecap="round" />
+        <path d="M186 172V20M366 182V5" stroke="#b4dbef" stroke-width="1.5" />
+        <g fill="#38bff7" filter="url(#glow)">
+            <circle cx="186" cy="20" r="4" />
+            <circle cx="366" cy="5" r="4" />
+        </g>
+        <ellipse cx="293" cy="183" rx="31" ry="12" fill="url(#metal)" />
+        <rect x="262" y="157" width="62" height="26" rx="9" fill="url(#glass)" />
+        <path d="M293 161L224 103 360 75" fill="none" stroke="#0b1220" stroke-width="36" stroke-linejoin="round"
+            stroke-linecap="round" />
+        <path d="M293 161L224 103 360 75" fill="none" stroke="url(#metal)" stroke-width="26"
+            stroke-linejoin="round" stroke-linecap="round" />
+        <use href="#joint" x="224" y="103" />
+        <use href="#joint" x="360" y="75" />
+        <path d="M371 87l18 30" stroke="url(#metal)" stroke-width="18" stroke-linecap="round" />
+        <path d="M350 129l64-17 10 26-13 5-6-14-43 11 4 14-13 4z" fill="url(#metal)" stroke="#a0b8d0" />
+        <path d="M209 105Q186 148 250 151" fill="none" stroke="#2c97c0" stroke-width="2" />
+    </g>
+    <g transform="translate(610 421) scale(.99)">
+        <ellipse cx="265" cy="330" rx="250" ry="32" fill="#000" opacity=".8" filter="url(#shadow)" />
+        <ellipse cx="265" cy="328" rx="250" ry="30" fill="#167ab6" fill-opacity=".06" stroke="#247eae"
+            stroke-opacity=".65" />
+        <use href="#track" transform="translate(155 179) scale(.94)" />
+        <path d="M52 205L163 148 453 164 352 223Z" fill="url(#metal)" stroke="#9ab0c5" />
+        <path d="M52 205L352 223V278L52 260Z" fill="url(#blue)" stroke="#3597c8" />
+        <path d="M52 205L352 223V278L52 260Z" fill="url(#grid)" />
+        <path d="M352 223L453 164V218L352 278Z" fill="url(#glass)" stroke="#668da7" />
+        <rect x="69" y="218" width="65" height="21" rx="7" fill="#101d31" stroke="#5aa7d0" />
+        <rect x="78" y="224" width="47" height="9" rx="4" fill="#2cbaf1" filter="url(#glow)" />
+        <use href="#track" transform="translate(38 240) rotate(3)" />
+        <path d="M151 177v-26h61v26" fill="url(#glass)" stroke="#617c9a" />
+        <ellipse cx="181" cy="151" rx="31" ry="12" fill="url(#metal)" />
+        <path d="M181 151L291 120 219 35" fill="none" stroke="#0c1220" stroke-width="40" stroke-linecap="round"
+            stroke-linejoin="round" />
+        <path d="M181 151L291 120 219 35" fill="none" stroke="url(#metal)" stroke-width="29"
+            stroke-linecap="round" stroke-linejoin="round" />
+        <use href="#joint" x="181" y="151" />
+        <use href="#joint" x="291" y="120" />
+        <use href="#joint" x="219" y="35" />
+        <path d="M201 43l-22 29 10 24 13-6-6-15 17-19" fill="url(#metal)" stroke="#9fb2c9" />
+        <path d="M227 55Q257 103 282 104" fill="none" stroke="#258cb7" stroke-width="2" />
+        <path d="M345 169V65" stroke="#88a8c0" stroke-width="4" stroke-linecap="round" />
+        <circle cx="345" cy="65" r="3.5" fill="#38bff7" filter="url(#glow)" />
+        <path d="M360 169V67" stroke="#88a8c0" stroke-width="4" stroke-linecap="round" />
+        <circle cx="360" cy="67" r="3.5" fill="#38bff7" filter="url(#glow)" />
+        <path d="M375 169V69" stroke="#88a8c0" stroke-width="4" stroke-linecap="round" />
+        <circle cx="375" cy="69" r="3.5" fill="#38bff7" filter="url(#glow)" />
+        <path d="M390 169V71" stroke="#88a8c0" stroke-width="4" stroke-linecap="round" />
+        <circle cx="390" cy="71" r="3.5" fill="#38bff7" filter="url(#glow)" />
+    </g>
+    <g transform="translate(690 87)">
+        <ellipse cx="220" cy="180" rx="210" ry="145" fill="#1689c6" opacity=".022" />
+        <path d="M22 170V62Q22 35 49 35H110 M410 240v25h-65" fill="none" stroke="#36627f"
+            stroke-opacity=".72" />
+        <!-- rear booms and motors -->
+        <g stroke-linecap="round" stroke-linejoin="round">
+            <path d="M205 123L113 83M236 123L328 83" stroke="#080e18" stroke-width="19" />
+            <path d="M205 119L113 79M236 119L328 79" stroke="url(#metal)" stroke-width="12" />
+            <path d="M198 135L37 115M242 135L403 115" stroke="#080e18" stroke-width="19" />
+            <path d="M198 131L37 111M242 131L403 111" stroke="url(#metal)" stroke-width="12" />
+        </g>
+        <g transform="translate(113 79)">
+            <ellipse cy="-16" rx="51" ry="6" fill="#45baff" opacity=".10" stroke="#75caff"
+                stroke-opacity=".45" />
+            <path d="M-47 -16Q-21 -22 0 -16Q25 -10 47 -16" fill="none" stroke="#a1b9d0" stroke-width="2"
+                stroke-linecap="round" />
+            <rect x="-12" y="-12" width="24" height="25" rx="5" fill="url(#rubber)" stroke="#66849f" />
+            <ellipse cy="-12" rx="12" ry="5" fill="url(#metal)" stroke="#91adc5" />
+            <path d="M-9 6H9" stroke="#29b7ee" stroke-width="2" />
+            <circle cy="-16" r="3" fill="#b6eaff" />
+        </g>
+        <g transform="translate(328 79)">
+            <ellipse cy="-16" rx="51" ry="6" fill="#45baff" opacity=".10" stroke="#75caff"
+                stroke-opacity=".45" />
+            <path d="M-47 -16Q-21 -22 0 -16Q25 -10 47 -16" fill="none" stroke="#a1b9d0" stroke-width="2"
+                stroke-linecap="round" />
+            <rect x="-12" y="-12" width="24" height="25" rx="5" fill="url(#rubber)" stroke="#66849f" />
+            <ellipse cy="-12" rx="12" ry="5" fill="url(#metal)" stroke="#91adc5" />
+            <path d="M-9 6H9" stroke="#29b7ee" stroke-width="2" />
+            <circle cy="-16" r="3" fill="#b6eaff" />
+        </g>
+        <g transform="translate(37 111)">
+            <ellipse cy="-16" rx="51" ry="6" fill="#45baff" opacity=".10" stroke="#75caff"
+                stroke-opacity=".45" />
+            <path d="M-47 -16Q-21 -22 0 -16Q25 -10 47 -16" fill="none" stroke="#a1b9d0" stroke-width="2"
+                stroke-linecap="round" />
+            <rect x="-12" y="-12" width="24" height="25" rx="5" fill="url(#rubber)" stroke="#66849f" />
+            <ellipse cy="-12" rx="12" ry="5" fill="url(#metal)" stroke="#91adc5" />
+            <path d="M-9 6H9" stroke="#29b7ee" stroke-width="2" />
+            <circle cy="-16" r="3" fill="#b6eaff" />
+        </g>
+        <g transform="translate(403 111)">
+            <ellipse cy="-16" rx="51" ry="6" fill="#45baff" opacity=".10" stroke="#75caff"
+                stroke-opacity=".45" />
+            <path d="M-47 -16Q-21 -22 0 -16Q25 -10 47 -16" fill="none" stroke="#a1b9d0" stroke-width="2"
+                stroke-linecap="round" />
+            <rect x="-12" y="-12" width="24" height="25" rx="5" fill="url(#rubber)" stroke="#66849f" />
+            <ellipse cy="-12" rx="12" ry="5" fill="url(#metal)" stroke="#91adc5" />
+            <path d="M-9 6H9" stroke="#29b7ee" stroke-width="2" />
+            <circle cy="-16" r="3" fill="#b6eaff" />
+        </g><!-- central avionics box and frame -->
+        <path d="M166 119L189 103 254 103 278 119 258 151 185 151Z" fill="url(#metal)" stroke="#86a1bc" />
+        <path d="M166 119L185 151 258 151 278 119 278 145 257 168 185 168 166 145Z" fill="url(#glass)"
+            stroke="#5e809e" />
+        <path d="M184 151H258V168H185Z" fill="url(#blue)" />
+        <path d="M184 151H258V168H185Z" fill="url(#grid)" />
+        <rect x="188" y="89" width="76" height="27" rx="3" fill="url(#metal)" stroke="#9ab4cd" />
+        <path d="M188 89l11-7h65v7" fill="#8196b0" />
+        <path d="M264 89l11-7v27l-11 7z" fill="#25394f" stroke="#6788a3" />
+        <text x="200" y="107" fill="#c8e5f7" font-size="8" font-family="Arial" letter-spacing="2">AurionBee</text>
+        <path d="M201 83V67M251 83l-7-34" stroke="#92b6d0" stroke-width="3" />
+        <ellipse cx="201" cy="65" rx="9" ry="3" fill="url(#metal)" />
+        <circle cx="244" cy="48" r="4" fill="#39c5ff" filter="url(#glow)" />
+        <!-- underbody camera -->
+        <path d="M173 147l-25 5v19l25 5 15-12z" fill="url(#glass)" stroke="#668ba8" />
+        <ellipse cx="152" cy="162" rx="9" ry="11" fill="#111c30" stroke="#3b9dcf" />
+        <ellipse cx="152" cy="162" rx="4" ry="5" fill="#3bbcf1" />
+        <!-- long landing struts and parallel skids -->
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M190 166L159 244M248 166L279 244M211 168L196 260M232 168L254 260" stroke="#0b111c"
+                stroke-width="9" />
+            <path d="M190 166L159 244M248 166L279 244M211 168L196 260M232 168L254 260" stroke="url(#metal)"
+                stroke-width="5" />
+            <path d="M125 244H309M158 260H291" stroke="#0b111c" stroke-width="10" />
+            <path d="M125 244H309M158 260H291" stroke="url(#metal)" stroke-width="6" />
+            <path d="M130 242H304M163 258H286" stroke="#81a7c2" stroke-width="1.4" />
+        </g>
+        <rect x="206" y="155" width="29" height="5" rx="2.5" fill="#38c5ff" filter="url(#glow)" />
+    </g>
+    <g font-family="Inter, Arial, sans-serif">
+        <g transform="translate(65 515)">
+            <rect width="245" height="55" rx="13" fill="#111824" fill-opacity=".92" stroke="#405d78" />
+            <rect x="1" y="1" width="243" height="53" rx="12" fill="url(#glass)" opacity=".17" />
+            <circle cx="23" cy="19" r="4" fill="#29b7ee" /><text x="39" y="23" fill="#e6effa" font-size="15"
+                font-weight="bold">UIU Mars Rover</text><text x="39" y="40" fill="#95a5b9"
+                font-size="12">Four-wheel rover for Mars</text>
+        </g>
+        <g transform="translate(880 365)">
+            <rect width="245" height="55" rx="13" fill="#111824" fill-opacity=".92" stroke="#405d78" />
+            <rect x="1" y="1" width="243" height="53" rx="12" fill="url(#glass)" opacity=".17" />
+            <circle cx="23" cy="19" r="4" fill="#29b7ee" /><text x="39" y="23" fill="#e6effa" font-size="15"
+                font-weight="bold">Aerial drone</text><text x="39" y="40" fill="#95a5b9"
+                font-size="12">Quadrotor platform</text>
+        </g>
+        <g transform="translate(340 710)">
+            <rect width="245" height="55" rx="13" fill="#111824" fill-opacity=".92" stroke="#405d78" />
+            <rect x="1" y="1" width="243" height="53" rx="12" fill="url(#glass)" opacity=".17" />
+            <circle cx="23" cy="19" r="4" fill="#29b7ee" /><text x="39" y="23" fill="#e6effa" font-size="15"
+                font-weight="bold">Tracked rover</text><text x="39" y="40" fill="#95a5b9"
+                font-size="12">Articulated manipulator</text>
+        </g>
+    </g>
+</svg>

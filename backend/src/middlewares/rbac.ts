@@ -8,6 +8,11 @@ export function authorize(allowedRoles: Role[]) {
       return next(new UnauthorizedError("Authentication required"))
     }
 
+    // DEV role has full unrestricted access across all organization endpoints
+    if (req.user.role === Role.DEV) {
+      return next()
+    }
+
     if (!allowedRoles.includes(req.user.role)) {
       return next(new ForbiddenError("Access denied: Insufficient privileges"))
     }

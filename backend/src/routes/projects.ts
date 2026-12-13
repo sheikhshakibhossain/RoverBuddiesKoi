@@ -3,6 +3,7 @@ import { authenticate } from "../middlewares/auth.js"
 import { authorize } from "../middlewares/rbac.js"
 import { Role } from "@prisma/client"
 import {
+  getAssignOptions,
   getProjects,
   createProject,
   updateProject,
@@ -31,6 +32,8 @@ router.delete("/:id", authenticate, authorize(MANAGERS), deleteProject)
 
 // Fetch tasks visible to the user across projects
 router.get("/tasks/all", authenticate, getAllTasks)
+// Members and subteams the current user can assign work to
+router.get("/assign-options", authenticate, getAssignOptions)
 
 // Per-project task list
 router.get("/:id/tasks",  authenticate, getTasksForProject)
